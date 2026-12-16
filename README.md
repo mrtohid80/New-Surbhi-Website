@@ -1,100 +1,93 @@
-# SURBHI CONSTRUCTIONS PVT. LTD. - Official Website
+# SURBHI CONSTRUCTIONS PVT. LTD. — Full-Stack Web Platform
 
-A high-performance, fully responsive, and professional multi-section web application built for **SURBHI CONSTRUCTIONS PVT. LTD.**, featuring an industrial civil engineering design aesthetic, smooth micro-animations, and full mobile optimization.
+> **"Building Quality. Creating Trust."** — Builders & Engineers • Solapur & Maharashtra (`ESTD. 2020`)
 
----
-
-## 🏗️ Design System & Color Palette
-
-- **Deep Navy Blue** (`#0B1E36`, `#142850`, `#071322`): Represents corporate governance, structural permanence, and trust.
-- **Industrial Safety Gold & Orange** (`#F59E0B`, `#D97706`, `#EA580C`): Reflects heavy machinery, site vigilance, and dynamic energy.
-- **Architectural Slate & Pure White** (`#F8FAFC`, `#FFFFFF`, `#64748B`): Provides crisp readability and modern cleanroom clarity.
-- **Modern Typography**: Google Fonts **Outfit** (headings, stats, badges) + **Inter** (body, specifications).
+Production-ready, full-stack construction engineering and client management platform built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Lenis**, and **Prisma (PostgreSQL)**.
 
 ---
 
-## 🚀 Key Sections & Features Implemented
+## Architecture & Tech Stack
 
-1. **HERO / HOME SECTION**:
-   - Sticky Header with custom SVG architectural logo, full desktop navigation, mobile drawer menu, and quick CTA.
-   - Headline: *"Building Quality. Creating Trust."*
-   - Engaging introduction and dual CTA buttons ("Get a Quote" modal trigger & "Contact Us" scroll).
-   - **Dynamic Statistics Counter**: Animated count-up with easing for *Projects Completed (250+)*, *Years of Experience (18+)*, *Clients Served (450+)*, and *Services Offered (12+)*.
-
-2. **ABOUT US SECTION**:
-   - Company introduction, two-decade heritage background, and key civil engineering highlights.
-   - Interactive Vision & Mission cards.
-   - Executive Management note with Board of Directors credentialing.
-   - "Why clients choose us" checklist with checkmark accents.
-
-3. **OUR SERVICES (Interactive Grid Layout)**:
-   - 8 interactive cards with hover lift, accent borders, and custom icons:
-     1. Residential Construction
-     2. Commercial Construction
-     3. Industrial Construction
-     4. Renovation & Remodeling
-     5. Civil Works
-     6. Structural Work
-     7. Interior & Finishing Work
-     8. Project Management (PMC)
-   - "Enquire Service" links automatically pre-fill the quote request modal with that specific service.
-
-4. **PROJECT PHOTO GALLERY & LIGHTBOX**:
-   - High-resolution interactive visual showcase featuring luxury villas, 3D elevations, commercial towers, and industrial PEB sites.
-   - Dynamic category filter tabs: *All Works, Luxury Villas, 3D Elevations, Commercial, Interior & Finishes, Industrial & PEB, Ongoing Sites*.
-   - Rich project cards with stakeholder credentialing (Client & Consultant Engineers tags: Er. Shaiban Patel, Er. Jafar Badeghar), specifications, and status badges.
-   - Fullscreen Lightbox viewer with Next/Previous navigation, keyboard controls (Esc, Arrow keys), photo counters, and detailed captions.
-
-5. **WHY CHOOSE US**:
-   - Clean UI cards with icons for:
-     - Quality Construction (ISO 9001:2015 & Grade-53 cement)
-     - Experienced Team (Certified civil engineers & architects)
-     - Timely Completion (Gantt/CPM scheduling & milestone audits)
-     - Transparent Pricing (Itemized fixed-price BOQ)
-     - Safety First (OSHA compliant, zero-accident culture)
-     - Customer Satisfaction (5-year structural warranty)
-
-6. **OUR PROCESS (Visual Timeline / Flowchart)**:
-   - 6-step lifecycle:
-     1. Consultation & Feasibility
-     2. Planning & 3D BIM Design
-     3. Estimation & Itemized BOQ
-     4. Construction & Superstructure
-     5. Multi-Stage Quality Check (QA/QC)
-     6. Handover & 5-Year Warranty
-
-7. **TESTIMONIALS (Carousel / Slider)**:
-   - Smooth animated carousel with authentic client reviews.
-   - Star ratings, client names, designations, and project tags.
-   - Controls: Next/Prev arrows, pagination dots, autoplay (6s interval), and pause-on-hover.
-
-8. **FAQ (Accordion Style)**:
-   - Interactive accordion with expand/collapse animations and accessible ARIA attributes.
-   - Covers types of construction, turnkey services, estimate process, locations served, and construction timelines.
-
-9. **CONTACT US & FOOTER**:
-   - Corporate headquarters address, direct telephone lines, and email.
-   - Embedded Google Maps location frame.
-   - **Functional Quote & Contact Request Form** with real-time field validation, error highlights, and submission feedback.
-   - Comprehensive footer with quick links, service catalog, copyright notice, legal modals, and a **Brochure Download** generator.
-
-⭐ **GLOBAL FEATURES**:
-- **Floating WhatsApp button** (bottom right) with direct pre-filled WhatsApp link.
-- **Mobile Sticky Quick-Action Bar** ("Call Now", "Get Quote", "WhatsApp").
-- **Back to Top Button** with smooth scroll.
-- **Stylized 404 Error Page Template** (`404.html`) with construction crane theme and recovery navigation.
-- **Scroll-triggered animations** via `IntersectionObserver`.
+- **Framework:** Next.js 15 App Router + TypeScript (React 19)
+- **Styling & Design System:** Tailwind CSS mapped to centralized CSS design tokens (`--obsidian`, `--navy-*`, `--accent-*`, `--surface-*`) with **Space Grotesk**, **Inter**, and **JetBrains Mono** typography.
+- **Animations:** Framer Motion (`layoutId` shared filters, masked headline reveals, animated count-up metrics, `prefers-reduced-motion` compliant) + Lenis smooth scrolling + scroll progress indicator.
+- **Database & ORM:** PostgreSQL (Supabase / Neon) with Prisma ORM (`prisma/schema.prisma` & `prisma/seed.ts`).
+- **Auth & Security:** HTTP-only signed JWT cookies (`jose` + `bcryptjs`) protecting `/admin` and `/api/admin/*`, Zod payload validation, IP rate limiting, formula-safe CSV export, and security headers in `next.config.ts`.
+- **Documents & Media:** `pdf-lib` real PDF dossier generator (`/api/brochure` & `/api/projects/[slug]/brochure`), Cloudinary / Supabase Storage uploads (`/api/upload`), and Resend email notifications.
 
 ---
 
-## 💻 How to View & Preview
+## Key Features Implemented
 
-Simply open `index.html` directly in any web browser (Chrome, Edge, Firefox, Safari):
+1. **Editorial Architectural Homepage (`/`):** Full-viewport hero with parallax backdrop, animated trust metrics, BIS/NBC compliance strip, About & Vision/Mission, 8 interactive service disciplines, Before/After comparison slider, 5-step *"How We Build"* process, verified testimonials carousel, FAQ accordion, and Solapur HQ Google Map + multi-step quote form.
+2. **Dynamic Project Portfolio (`/projects` & `/projects/[slug]`):** Filterable by Category (`RESIDENTIAL`, `COMMERCIAL`, `INDUSTRIAL`, `INFRASTRUCTURE`), Status (`COMPLETED`, `ONGOING`, `UPCOMING`), and live search, with dynamic OpenGraph case studies, lightbox viewer, and downloadable PDF brochures.
+3. **Interactive Construction Cost Estimator (`/estimate`):** Instant sq.ft. / floor / grade calculator showing itemized Structure, Finishing, MEP, and Engineering breakdowns with one-click *"Lock This Estimate & Request Detailed Quote"*.
+4. **Client Project Progress Tracker (`/track`):** Enter a Project Code (demo codes: `SC-2026-042`, `SC-2026-105`, `SC-2026-031`, `SC-2025-027`) to view the 5-stage milestone timeline (`Foundation → Structure → MEP → Finishing → Handover`), completion percentage bar, engineer logs, and site photos—supporting private client-only builds (`isPublicPortfolio: false`).
+5. **Careers & Vendor Registration (`/careers`):** Dedicated intake portal for civil engineering candidates and trade/material vendors (with GSTIN and PDF resume/profile upload).
+6. **Protected Admin CRM (`/admin`):** Manage Quote Leads + CSV export (`/api/admin/quotes/export`), Projects CRUD + milestone & site photo publisher, Testimonials CRUD, and Career/Vendor applications.
+
+---
+
+## Local Development Setup
+
+### 1. Install Dependencies & Generate Prisma Client
 
 ```bash
-# Option 1: Open directly via your file manager or double-click index.html
-
-# Option 2: Using Python built-in HTTP server (optional)
-python -m http.server 8000
-# Then visit http://localhost:8000
+npm install
+npx prisma generate
 ```
+
+### 2. Configure Environment Variables
+
+Copy `.env.example` to `.env.local`:
+
+```bash
+cp .env.example .env.local
+```
+
+> **Local Dev Fallbacks:** If `DATABASE_URL`, `RESEND_API_KEY`, or Cloudinary/Supabase storage keys are not set yet in `.env.local`, the app gracefully runs locally using the canonical dataset in `src/lib/seed-data.ts` + `.local-dev-store.json`, logs emails to the console, and stores dev uploads in `public/uploads/`.
+
+### 3. Push Database Schema & Seed (PostgreSQL)
+
+Once `DATABASE_URL` points to your PostgreSQL instance (local, Neon, or Supabase):
+
+```bash
+npx prisma db push
+npm run prisma:seed
+```
+
+**Default Seeded Admin Credentials** (override via `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env.local` before running `npm run prisma:seed`):
+- **Email:** `admin@surbhiconstruction.com`
+- **Password:** `ChangeMeSurbhi2026!`
+- **Login URL:** `/admin/login`
+
+### 4. Start Development Server
+
+```bash
+npm run dev
+```
+
+---
+
+## Vercel Deployment Checklist
+
+1. Import the GitHub repository (`mrtohid80/Surbhi-Construction`) into Vercel and select branch `upgrade/fullstack-nextjs` (or merge into `main`).
+2. Add environment variables in Vercel Project Settings:
+   - `DATABASE_URL` (Supabase/Neon pooled connection string)
+   - `JWT_SECRET` (32+ char random string)
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+   - `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `ADMIN_ALERT_EMAIL`
+   - `CLOUDINARY_*` or `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`
+   - `NEXT_PUBLIC_SITE_URL`
+3. Run `npx prisma db push && npm run prisma:seed` against your production database once.
+4. Build Command: `npm run build` (`prisma generate && next build`).
+
+---
+
+## Official Contact Details
+
+- **Company:** Surbhi Constructions Pvt. Ltd.
+- **Address:** KMC Complex, In Front of Pangal School, Solapur - 413005, Maharashtra
+- **Phone / WhatsApp:** `+91 91759 42589`
+- **Email:** `surbhiconstruction555@gmail.com`
+- **Instagram:** `@surbhiconstruction555`

@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Core Architectural & Industrial Tokens */
+  --obsidian: #050b14;
+  --navy-950: #071322;
+  --navy-900: #0b1e36;
+  --navy-850: #0f2542;
+  --navy-800: #142850;
+  --navy-700: #1e3a8a;
+
+  /* Industrial Gold / Amber Accent Palette */
+  --accent: #f59e0b;
+  --accent-dark: #d97706;
+  --accent-light: #fef3c7;
+  --accent-orange: #ea580c;
+  --accent-gold: #e5b869;
+
+  /* Surfaces & Borders */
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --surface-elevated: #f1f5f9;
+  --surface-dark: #071322;
+  --surface-dark-card: #0e1e36;
+
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-dark: rgba(255, 255, 255, 0.12);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Elevation Shadows */
+  --shadow-md: 0 4px 16px rgba(11, 30, 54, 0.08), 0 1px 4px rgba(11, 30, 54, 0.04);
+  --shadow-lg: 0 12px 32px rgba(11, 30, 54, 0.12), 0 4px 10px rgba(11, 30, 54, 0.06);
+  --shadow-xl: 0 24px 48px rgba(7, 19, 34, 0.22), 0 8px 20px rgba(7, 19, 34, 0.12);
+  --shadow-accent: 0 10px 28px rgba(245, 158, 11, 0.28);
+}
+
+html {
+  scroll-behavior: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--surface);
+  color: #1e293b;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+.blueprint-grid-bg {
+  background-size: 40px 40px;
+  background-image: linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+.blueprint-grid-light {
+  background-size: 40px 40px;
+  background-image: linear-gradient(
+      to right,
+      rgba(11, 30, 54, 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(11, 30, 54, 0.045) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

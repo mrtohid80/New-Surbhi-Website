@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProjectCategory {
+  RESIDENTIAL
+  COMMERCIAL
+  INDUSTRIAL
+  INFRASTRUCTURE
+  INTERIOR
+}
+
+enum ProjectStatus {
+  COMPLETED
+  ONGOING
+  UPCOMING
+}
+
+enum MilestoneStage {
+  FOUNDATION
+  STRUCTURE
+  MEP
+  FINISHING
+  HANDOVER
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum QuoteStatus {
+  NEW
+  CONTACTED
+  PROPOSAL_SENT
+  WON
+  ARCHIVED
+}
+
+enum ApplicationType {
+  CAREER
+  VENDOR
+}
+
+enum ApplicationStatus {
+  NEW
+  REVIEWING
+  SHORTLISTED
+  APPROVED
+  REJECTED
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String?  @unique
+  name         String   @default("Administrator")
+  passwordHash String
+  role         String   @default("SUPER_ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Engineer {
+  id             String    @id @default(cuid())
+  name           String
+  designation    String
+  specialization String?
+  phone          String?
+  isActive       Boolean   @default(true)
+  projects       Project[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([isActive])
+}
+
+model Project {
+  id                String          @id @default(cuid())
+  slug              String          @unique
+  projectCode       String          @unique
+  isPublicPortfolio Boolean         @default(true)
+  title             String
+  category          ProjectCategory
+  subcategory       String
+  status               ProjectStatus
+  location             String             @default("Solapur, Maharashtra")
+  areaSqFt             Int
+  duration             String
+  deliveryLabel        String
+  expectedHandoverDate String?
+  clientName           String
+  consultants          String
+  summary              String
+  description          String             @default("")
+  highlights           Json
+  specs                Json
+  coverImage           String
+  imageUrl             String?
+  galleryImages        Json
+  beforeImage          String?
+  afterImage           String?
+  progressPercent      Int                @default(0)
+  featured             Boolean            @default(false)
+  displayOrder         Int                @default(0)
+  engineers            Engineer[]
+  milestones           ProjectMilestone[]
+  siteUpdates          SiteUpdateLog[]
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([category, status])
+  @@index([isPublicPortfolio, featured])
+}
+
+model ProjectMilestone {
+  id              String          @id @default(cuid())
+  projectId       String
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  orderIndex      Int
+  stageKey        MilestoneStage
+  title           String
+  status          MilestoneStatus @default(PENDING)
+  progressPercent Int             @default(0)
+  targetDate      String?
+  completedAt     String?
+  notes           String?
+  photos          Json
+  updatedAt       DateTime        @updatedAt
+
+  @@unique([projectId, stageKey])
+  @@index([projectId, orderIndex])
+}
+
+model SiteUpdateLog {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title        String
+  summary      String
+  engineerName String
+  photoUrls    Json
+  loggedAt     DateTime @default(now())
+
+  @@index([projectId, loggedAt])
+}
+
+model QuoteInquiry {
+  id                    String      @id @default(cuid())
+  referenceCode         String      @unique
+  fullName              String
+  phone                 String
+  email                 String
+  serviceType           String
+  projectType           String
+  city                  String
+  builtUpAreaSqFt       Int?
+  floors                Int?
+  finishGrade           String?
+  estimatedMinInr       Int?
+  estimatedMaxInr       Int?
+  estimatedBreakdown    Json?
+  preferredCallbackDate String?
+  message               String
+  attachmentUrl         String?
+  attachmentName        String?
+  status                QuoteStatus @default(NEW)
+  adminNotes            String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  clientName  String
+  designation String
+  company     String
+  projectRef  String
+  rating      Int      @default(5)
+  quote       String
+  featured    Boolean  @default(true)
+  orderIndex  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Application {
+  id              String            @id @default(cuid())
+  referenceCode   String            @unique
+  type            ApplicationType
+  fullName        String
+  email           String
+  phone           String
+  companyName     String?
+  roleOrCategory  String
+  experienceYears Int?
+  gstNumber       String?
+  documentUrl     String?
+  documentName    String?
+  notes           String?
+  status          ApplicationStatus @default(NEW)
+  adminNotes      String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([type, status, createdAt])
+}
+
+model HeroShowcase {
+  id             String   @id @default("default")
+  imageUrl       String
+  projectCode    String
+  statusLabel    String
+  title          String
+  subtitle       String
+  consultants    String
+  consultantRole String   @default("Project Consultants")
+  caseStudyHref  String   @default("/projects")
+  updatedAt      DateTime @updatedAt
+}
