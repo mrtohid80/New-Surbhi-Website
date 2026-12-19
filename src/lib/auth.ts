@@ -55,12 +55,14 @@ export function attachSessionCookie(
   response: NextResponse,
   token: string
 ): NextResponse {
+  const expires = new Date(Date.now() + SESSION_DURATION_SECONDS * 1000);
   response.cookies.set(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_DURATION_SECONDS,
+    expires,
   });
   return response;
 }

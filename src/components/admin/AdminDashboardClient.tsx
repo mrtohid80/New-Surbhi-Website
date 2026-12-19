@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -18,11 +17,13 @@ import {
   LogOut,
   MessageSquareQuote,
   Radar,
+  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
 import type {
+  AdminDashboardCounts,
   AdminUserDTO,
   EngineerDTO,
   HeroShowcaseDTO,
@@ -54,51 +55,49 @@ export function AdminDashboardClient({
   adminName,
   adminUsername,
   currentAdminId,
-  initialQuotes,
+  initialCounts,
   initialProjects,
   initialEngineers,
-  initialAdminUsers,
-  initialTestimonials,
-  initialApplications,
-  initialHeroShowcase,
   storageStatus,
 }: {
   adminName: string;
   adminUsername: string;
   currentAdminId: string;
-  initialQuotes: DevQuoteRecord[];
+  initialCounts: AdminDashboardCounts;
   initialProjects: PublicProjectDTO[];
   initialEngineers: EngineerDTO[];
-  initialAdminUsers: AdminUserDTO[];
-  initialTestimonials: TestimonialDTO[];
-  initialApplications: DevApplicationRecord[];
-  initialHeroShowcase: HeroShowcaseDTO;
   storageStatus: StorageConfigurationStatus;
 }) {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("GALLERY");
   const [toast, setToast] = useState<string | null>(null);
   const [currentDisplayName, setCurrentDisplayName] = useState(adminName);
   const [currentDisplayUsername, setCurrentDisplayUsername] =
     useState(adminUsername);
 
-  // Shared Projects, Engineers & Admin Users state across tabs
+  // Summary counts & preloaded GALLERY + TRACKING data
+  const [counts, setCounts] = useState<AdminDashboardCounts>(initialCounts);
   const [projects, setProjects] = useState<PublicProjectDTO[]>(initialProjects);
   const [engineers, setEngineers] = useState<EngineerDTO[]>(initialEngineers);
-  const [adminUsers, setAdminUsers] =
-    useState<AdminUserDTO[]>(initialAdminUsers);
-  const [heroShowcase, setHeroShowcase] =
-    useState<HeroShowcaseDTO>(initialHeroShowcase);
+
+  // Lazily loaded & cached per-tab datasets
+  const [heroShowcase, setHeroShowcase] = useState<HeroShowcaseDTO | null>(null);
+  const [adminUsers, setAdminUsers] = useState<AdminUserDTO[] | null>(null);
+  const [quotes, setQuotes] = useState<DevQuoteRecord[] | null>(null);
+  const [testimonials, setTestimonials] = useState<TestimonialDTO[] | null>(
+    null
+  );
+  const [applications, setApplications] =
+    useState<DevApplicationRecord[] | null>(null);
+
+  const [loadingTab, setLoadingTab] = useState<AdminTab | null>(null);
+  const [tabError, setTabError] = useState<string | null>(null);
 
   // Quotes state
-  const [quotes, setQuotes] = useState<DevQuoteRecord[]>(initialQuotes);
   const [quoteStatusFilter, setQuoteStatusFilter] = useState("ALL");
   const [quoteQuery, setQuoteQuery] = useState("");
   const [savingQuoteId, setSavingQuoteId] = useState<string | null>(null);
 
   // Testimonials state
-  const [testimonials, setTestimonials] =
-    useState<TestimonialDTO[]>(initialTestimonials);
   const [newTestimonial, setNewTestimonial] = useState({
     clientName: "",
     designation: "",
@@ -107,15 +106,127 @@ export function AdminDashboardClient({
     rating: 5,
     quote: "",
   });
+  const [creatingTestimonial, setCreatingTestimonial] = useState(false);
+  const [deletingTestimonialId, setDeletingTestimonialId] = useState<
+    string | null
+  >(null);
 
   // Applications state
-  const [applications, setApplications] =
-    useState<DevApplicationRecord[]>(initialApplications);
   const [appTypeFilter, setAppTypeFilter] = useState("ALL");
+  const [updatingAppId, setUpdatingAppId] = useState<string | null>(null);
 
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 4000);
+  };
+
+  const loadTabData = async (tab: AdminTab, forceRefresh = false) => {
+    setTabError(null);
+
+    if (!forceRefresh) {
+      if (tab === "GALLERY" || tab === "TRACKING") return;
+      if (tab === "HERO" && heroShowcase !== null) return;
+      if (tab === "ADMIN_USERS" && adminUsers !== null) return;
+      if (tab === "QUOTES" && quotes !== null) return;
+      if (tab === "TESTIMONIALS" && testimonials !== null) return;
+      if (tab === "APPLICATIONS" && applications !== null) return;
+    }
+
+    setLoadingTab(tab);
+    try {
+      if (tab === "GALLERY" || tab === "TRACKING") {
+        const [projRes, engRes] = await Promise.all([
+          fetch("/api/admin/projects"),
+          fetch("/api/admin/engineers"),
+        ]);
+        const [projData, engData] = await Promise.all([
+          projRes.json(),
+          engRes.json(),
+        ]);
+        if (!projRes.ok || !engRes.ok) {
+          throw new Error(
+            projData.error || engData.error || "Failed to refresh project data."
+          );
+        }
+        setProjects(projData.projects ?? []);
+        setEngineers(engData.engineers ?? []);
+      } else if (tab === "HERO") {
+        const res = await fetch("/api/admin/hero");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load Hero data.");
+        setHeroShowcase(data.hero);
+      } else if (tab === "ADMIN_USERS") {
+        const res = await fetch("/api/admin/users");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load admins.");
+        const loadedUsers: AdminUserDTO[] = data.users ?? [];
+        setAdminUsers(loadedUsers);
+        setCounts((prev) => ({ ...prev, adminUsers: loadedUsers.length }));
+      } else if (tab === "QUOTES") {
+        const res = await fetch("/api/admin/quotes");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load quotes.");
+        const loadedQuotes: DevQuoteRecord[] = data.quotes ?? [];
+        setQuotes(loadedQuotes);
+        setCounts((prev) => ({
+          ...prev,
+          quotes: loadedQuotes.length,
+          newQuotes: loadedQuotes.filter((q) => q.status === "NEW").length,
+        }));
+      } else if (tab === "TESTIMONIALS") {
+        const res = await fetch("/api/admin/testimonials");
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load testimonials.");
+        }
+        const loadedTestimonials: TestimonialDTO[] = data.testimonials ?? [];
+        setTestimonials(loadedTestimonials);
+        setCounts((prev) => ({
+          ...prev,
+          testimonials: loadedTestimonials.length,
+        }));
+      } else if (tab === "APPLICATIONS") {
+        const res = await fetch("/api/admin/applications");
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load applications.");
+        }
+        const loadedApps: DevApplicationRecord[] = data.applications ?? [];
+        setApplications(loadedApps);
+        setCounts((prev) => ({
+          ...prev,
+          applications: loadedApps.length,
+          newApplications: loadedApps.filter((a) => a.status === "NEW").length,
+        }));
+      }
+
+      if (forceRefresh) {
+        notify("Tab data refreshed.");
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to load tab data.";
+      setTabError(msg);
+      notify(msg);
+    } finally {
+      setLoadingTab(null);
+    }
+  };
+
+  const handleSelectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    void loadTabData(tab, false);
+  };
+
+  const handleAdminUsersChange: React.Dispatch<
+    React.SetStateAction<AdminUserDTO[]>
+  > = (updater) => {
+    setAdminUsers((prev) => {
+      const base = prev ?? [];
+      const next = typeof updater === "function" ? updater(base) : updater;
+      setCounts((c) => ({ ...c, adminUsers: next.length }));
+      return next;
+    });
   };
 
   const handleEngineerCreated = (created: EngineerDTO) => {
@@ -134,11 +245,10 @@ export function AdminDashboardClient({
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
+    window.location.assign("/admin/login");
   };
 
-  const filteredQuotes = quotes.filter((q) => {
+  const filteredQuotes = (quotes ?? []).filter((q) => {
     if (quoteStatusFilter !== "ALL" && q.status !== quoteStatusFilter) {
       return false;
     }
@@ -163,7 +273,15 @@ export function AdminDashboardClient({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setQuotes((prev) => prev.map((q) => (q.id === id ? data.quote : q)));
+      setQuotes((prev) => {
+        const next = (prev ?? []).map((q) => (q.id === id ? data.quote : q));
+        setCounts((c) => ({
+          ...c,
+          quotes: next.length,
+          newQuotes: next.filter((q) => q.status === "NEW").length,
+        }));
+        return next;
+      });
       notify("Quote lead updated.");
     } catch {
       notify("Failed to update quote lead.");
@@ -174,37 +292,56 @@ export function AdminDashboardClient({
 
   const handleCreateTestimonial = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/admin/testimonials", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...newTestimonial,
-        featured: true,
-        orderIndex: testimonials.length + 1,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setTestimonials((prev) => [...prev, data.testimonial]);
-      setNewTestimonial({
-        clientName: "",
-        designation: "",
-        company: "",
-        projectRef: "",
-        rating: 5,
-        quote: "",
+    setCreatingTestimonial(true);
+    try {
+      const currentList = testimonials ?? [];
+      const res = await fetch("/api/admin/testimonials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...newTestimonial,
+          featured: true,
+          orderIndex: currentList.length + 1,
+        }),
       });
-      notify("Testimonial added.");
+      const data = await res.json();
+      if (res.ok) {
+        setTestimonials((prev) => {
+          const next = [...(prev ?? []), data.testimonial];
+          setCounts((c) => ({ ...c, testimonials: next.length }));
+          return next;
+        });
+        setNewTestimonial({
+          clientName: "",
+          designation: "",
+          company: "",
+          projectRef: "",
+          rating: 5,
+          quote: "",
+        });
+        notify("Testimonial added.");
+      }
+    } finally {
+      setCreatingTestimonial(false);
     }
   };
 
   const handleDeleteTestimonial = async (id: string) => {
-    const res = await fetch(`/api/admin/testimonials/${id}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setTestimonials((prev) => prev.filter((t) => t.id !== id));
-      notify("Testimonial deleted.");
+    setDeletingTestimonialId(id);
+    try {
+      const res = await fetch(`/api/admin/testimonials/${id}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setTestimonials((prev) => {
+          const next = (prev ?? []).filter((t) => t.id !== id);
+          setCounts((c) => ({ ...c, testimonials: next.length }));
+          return next;
+        });
+        notify("Testimonial deleted.");
+      }
+    } finally {
+      setDeletingTestimonialId(null);
     }
   };
 
@@ -212,21 +349,34 @@ export function AdminDashboardClient({
     id: string,
     patch: { status?: string; adminNotes?: string }
   ) => {
-    const res = await fetch(`/api/admin/applications/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setApplications((prev) =>
-        prev.map((a) => (a.id === id ? data.application : a))
-      );
-      notify("Application updated.");
+    setUpdatingAppId(id);
+    try {
+      const res = await fetch(`/api/admin/applications/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setApplications((prev) => {
+          const next = (prev ?? []).map((a) =>
+            a.id === id ? data.application : a
+          );
+          setCounts((c) => ({
+            ...c,
+            applications: next.length,
+            newApplications: next.filter((a) => a.status === "NEW").length,
+          }));
+          return next;
+        });
+        notify("Application updated.");
+      }
+    } finally {
+      setUpdatingAppId(null);
     }
   };
 
-  const filteredApps = applications.filter(
+  const filteredApps = (applications ?? []).filter(
     (a) => appTypeFilter === "ALL" || a.type === appTypeFilter
   );
 
@@ -344,7 +494,7 @@ export function AdminDashboardClient({
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="text-xs font-medium text-slate-500">Quote Leads</p>
             <p className="mt-1 font-display text-2xl font-bold text-navy-950">
-              {quotes.length}
+              {counts.quotes}
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -352,69 +502,114 @@ export function AdminDashboardClient({
               Career &amp; Vendor Apps
             </p>
             <p className="mt-1 font-display text-2xl font-bold text-navy-950">
-              {applications.length}
+              {counts.applications}
             </p>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="mt-6 flex flex-wrap gap-2 border-b border-slate-200 pb-4">
-          {[
-            {
-              id: "GALLERY" as const,
-              label: "Gallery & Projects",
-              icon: ImagePlus,
-            },
-            {
-              id: "TRACKING" as const,
-              label: "Live Tracking",
-              icon: Radar,
-            },
-            {
-              id: "HERO" as const,
-              label: "Hero Showcase",
-              icon: LayoutTemplate,
-            },
-            {
-              id: "ADMIN_USERS" as const,
-              label: "Admin Users",
-              icon: ShieldCheck,
-            },
-            {
-              id: "QUOTES" as const,
-              label: "Quotes & Leads CRM",
-              icon: FileText,
-            },
-            {
-              id: "TESTIMONIALS" as const,
-              label: "Testimonials",
-              icon: MessageSquareQuote,
-            },
-            {
-              id: "APPLICATIONS" as const,
-              label: "Careers & Vendors",
-              icon: Briefcase,
-            },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-display text-xs font-bold transition sm:text-sm ${
-                  active
-                    ? "bg-navy-900 text-amber-400 shadow-sm"
-                    : "border border-slate-200 bg-white text-slate-600 hover:text-navy-950"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Navigation Tabs & Manual Refresh */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
+          <div className="flex flex-wrap gap-2">
+            {[
+              {
+                id: "GALLERY" as const,
+                label: "Gallery & Projects",
+                icon: ImagePlus,
+                badge: projects.length,
+              },
+              {
+                id: "TRACKING" as const,
+                label: "Live Tracking",
+                icon: Radar,
+              },
+              {
+                id: "HERO" as const,
+                label: "Hero Showcase",
+                icon: LayoutTemplate,
+              },
+              {
+                id: "ADMIN_USERS" as const,
+                label: "Admin Users",
+                icon: ShieldCheck,
+                badge: counts.adminUsers,
+              },
+              {
+                id: "QUOTES" as const,
+                label: "Quotes & Leads CRM",
+                icon: FileText,
+                badge: counts.quotes,
+              },
+              {
+                id: "TESTIMONIALS" as const,
+                label: "Testimonials",
+                icon: MessageSquareQuote,
+                badge: counts.testimonials,
+              },
+              {
+                id: "APPLICATIONS" as const,
+                label: "Careers & Vendors",
+                icon: Briefcase,
+                badge: counts.applications,
+              },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-display text-xs font-bold transition sm:text-sm ${
+                    active
+                      ? "bg-navy-900 text-amber-400 shadow-sm"
+                      : "border border-slate-200 bg-white text-slate-600 hover:text-navy-950"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{tab.label}</span>
+                  {typeof tab.badge === "number" && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                        active
+                          ? "bg-amber-500/20 text-amber-300"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void loadTabData(activeTab, true)}
+            disabled={loadingTab === activeTab}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-display text-xs font-bold text-slate-700 hover:border-amber-500 hover:text-navy-950 disabled:opacity-60 transition"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 text-amber-600 ${
+                loadingTab === activeTab ? "animate-spin" : ""
+              }`}
+            />
+            <span>Refresh</span>
+          </button>
         </div>
+
+        {tabError && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+            <span>{tabError}</span>
+            <button
+              type="button"
+              onClick={() => void loadTabData(activeTab, true)}
+              className="rounded-lg bg-red-600 px-3 py-1 font-bold text-white hover:bg-red-700"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* TAB 1: GALLERY & PROJECTS */}
         {activeTab === "GALLERY" && (
@@ -441,31 +636,50 @@ export function AdminDashboardClient({
         )}
 
         {/* TAB 3: HERO SHOWCASE */}
-        {activeTab === "HERO" && (
-          <HeroShowcaseManager
-            initialHero={heroShowcase}
-            projects={projects}
-            onHeroUpdated={setHeroShowcase}
-            onNotify={notify}
-          />
-        )}
+        {activeTab === "HERO" &&
+          (heroShowcase ? (
+            <HeroShowcaseManager
+              key={heroShowcase.updatedAt}
+              initialHero={heroShowcase}
+              projects={projects}
+              onHeroUpdated={setHeroShowcase}
+              onNotify={notify}
+            />
+          ) : (
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-12 text-sm font-medium text-slate-500">
+              <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+              <span>Loading Hero Showcase settings...</span>
+            </div>
+          ))}
 
         {/* TAB 4: ADMIN USERS */}
-        {activeTab === "ADMIN_USERS" && (
-          <AdminUsersManager
-            adminUsers={adminUsers}
-            currentAdminId={currentAdminId}
-            onAdminUsersChange={setAdminUsers}
-            onCurrentUserUpdated={(updated) => {
-              setCurrentDisplayName(updated.name);
-              setCurrentDisplayUsername(updated.username);
-            }}
-            onNotify={notify}
-          />
-        )}
+        {activeTab === "ADMIN_USERS" &&
+          (adminUsers ? (
+            <AdminUsersManager
+              adminUsers={adminUsers}
+              currentAdminId={currentAdminId}
+              onAdminUsersChange={handleAdminUsersChange}
+              onCurrentUserUpdated={(updated) => {
+                setCurrentDisplayName(updated.name);
+                setCurrentDisplayUsername(updated.username);
+              }}
+              onNotify={notify}
+            />
+          ) : (
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-12 text-sm font-medium text-slate-500">
+              <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+              <span>Loading admin accounts...</span>
+            </div>
+          ))}
 
-        {/* TAB 3: QUOTES CRM */}
-        {activeTab === "QUOTES" && (
+        {/* TAB 5: QUOTES CRM */}
+        {activeTab === "QUOTES" &&
+          (quotes === null ? (
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-12 text-sm font-medium text-slate-500">
+              <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+              <span>Loading quote inquiries...</span>
+            </div>
+          ) : (
           <div className="mt-6 space-y-5">
             <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-1 flex-wrap items-center gap-3">
@@ -599,10 +813,16 @@ export function AdminDashboardClient({
               )}
             </div>
           </div>
-        )}
+          ))}
 
-        {/* TAB 4: TESTIMONIALS */}
-        {activeTab === "TESTIMONIALS" && (
+        {/* TAB 6: TESTIMONIALS */}
+        {activeTab === "TESTIMONIALS" &&
+          (testimonials === null ? (
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-12 text-sm font-medium text-slate-500">
+              <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+              <span>Loading testimonials...</span>
+            </div>
+          ) : (
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
             <form
               onSubmit={handleCreateTestimonial}
@@ -674,9 +894,13 @@ export function AdminDashboardClient({
               />
               <button
                 type="submit"
-                className="w-full rounded-xl bg-amber-500 px-4 py-2.5 font-display text-xs font-bold text-navy-950 hover:bg-amber-400"
+                disabled={creatingTestimonial}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 font-display text-xs font-bold text-navy-950 hover:bg-amber-400 disabled:opacity-60"
               >
-                Publish Testimonial
+                {creatingTestimonial && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                <span>Publish Testimonial</span>
               </button>
             </form>
 
@@ -703,19 +927,30 @@ export function AdminDashboardClient({
                   <button
                     type="button"
                     onClick={() => handleDeleteTestimonial(t.id)}
+                    disabled={deletingTestimonialId === t.id}
                     aria-label="Delete testimonial"
-                    className="text-slate-400 hover:text-red-600"
+                    className="text-slate-400 hover:text-red-600 disabled:opacity-50"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    {deletingTestimonialId === t.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-red-600" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
               ))}
             </div>
           </div>
-        )}
+          ))}
 
-        {/* TAB 5: CAREERS & VENDORS */}
-        {activeTab === "APPLICATIONS" && (
+        {/* TAB 7: CAREERS & VENDORS */}
+        {activeTab === "APPLICATIONS" &&
+          (applications === null ? (
+            <div className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-12 text-sm font-medium text-slate-500">
+              <Loader2 className="h-5 w-5 animate-spin text-amber-600" />
+              <span>Loading career and vendor applications...</span>
+            </div>
+          ) : (
           <div className="mt-6 space-y-4">
             <div className="flex flex-wrap gap-2">
               {["ALL", "CAREER", "VENDOR"].map((t) => (
@@ -773,21 +1008,27 @@ export function AdminDashboardClient({
                       </p>
                     </div>
 
-                    <select
-                      value={app.status}
-                      onChange={(e) =>
-                        handleUpdateApplication(app.id, {
-                          status: e.target.value,
-                        })
-                      }
-                      className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-xs font-bold text-navy-950"
-                    >
-                      {APPLICATION_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex items-center gap-2">
+                      {updatingAppId === app.id && (
+                        <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                      )}
+                      <select
+                        value={app.status}
+                        disabled={updatingAppId === app.id}
+                        onChange={(e) =>
+                          handleUpdateApplication(app.id, {
+                            status: e.target.value,
+                          })
+                        }
+                        className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-xs font-bold text-navy-950 disabled:opacity-60"
+                      >
+                        {APPLICATION_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   {app.notes && (
@@ -815,7 +1056,7 @@ export function AdminDashboardClient({
               ))}
             </div>
           </div>
-        )}
+          ))}
       </div>
     </div>
   );

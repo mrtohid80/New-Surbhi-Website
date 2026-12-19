@@ -209,8 +209,9 @@ export function Footer() {
               </Link>
               <span className="text-white/20">|</span>
               <Link
-                href="/admin/login"
-                aria-label="Admin Portal Login"
+                href="/admin"
+                prefetch={true}
+                aria-label="Admin Portal"
                 className="inline-flex items-center gap-1.5 text-slate-400 hover:text-amber-400 transition"
               >
                 <Lock className="h-3 w-3" />

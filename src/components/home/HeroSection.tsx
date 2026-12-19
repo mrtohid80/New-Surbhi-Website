@@ -21,6 +21,16 @@ import { isUnoptimizedImageUrl } from "@/lib/project-format";
 import { DEFAULT_HERO_SHOWCASE } from "@/lib/seed-data";
 import { AnimatedCounter, MaskedLine } from "@/components/motion/MotionPrimitives";
 
+function parseHeroStatMetric(
+  rawValue: string
+): { target: number; suffix: string } | null {
+  const match = /^(\d[\d,]*)(.*)$/.exec(rawValue.trim());
+  if (!match) return null;
+  const parsed = Number(match[1].replace(/,/g, ""));
+  if (!Number.isFinite(parsed)) return null;
+  return { target: parsed, suffix: match[2] ?? "" };
+}
+
 export function HeroSection({
   heroShowcase,
 }: {
@@ -261,20 +271,55 @@ export function HeroSection({
 
         {/* Integrated 4-Metric Trust & Stats Bar */}
         <div className="mt-10 grid grid-cols-2 gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-md lg:mt-8 lg:grid-cols-4 lg:gap-6 lg:p-6">
-          {HERO_STATS.map((stat) => (
-            <div
-              key={stat.id}
-              className="border-l-2 border-amber-500/70 pl-4"
-            >
-              <div className="font-display text-2xl font-extrabold text-white sm:text-3xl">
-                <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+          {HERO_STATS.map((stat, index) => {
+            if (index === 0) {
+              const statValue =
+                hero.projectsCompletedValue?.trim() || "30+";
+              const statLabel =
+                hero.projectsCompletedLabel?.trim() || "Projects Completed";
+              const statSubtitle =
+                hero.projectsCompletedSubtitle?.trim() ||
+                "Across Residential & Commercial";
+              const parsed = parseHeroStatMetric(statValue);
+              return (
+                <div
+                  key={stat.id}
+                  className="border-l-2 border-amber-500/70 pl-4"
+                >
+                  <div className="font-display text-2xl font-extrabold text-white sm:text-3xl">
+                    {parsed ? (
+                      <AnimatedCounter
+                        key={statValue}
+                        target={parsed.target}
+                        suffix={parsed.suffix}
+                      />
+                    ) : (
+                      statValue
+                    )}
+                  </div>
+                  <p className="mt-0.5 font-display text-sm font-semibold text-amber-300">
+                    {statLabel}
+                  </p>
+                  <p className="text-xs text-slate-400">{statSubtitle}</p>
+                </div>
+              );
+            }
+
+            return (
+              <div
+                key={stat.id}
+                className="border-l-2 border-amber-500/70 pl-4"
+              >
+                <div className="font-display text-2xl font-extrabold text-white sm:text-3xl">
+                  <AnimatedCounter target={stat.value} suffix={stat.suffix} />
+                </div>
+                <p className="mt-0.5 font-display text-sm font-semibold text-amber-300">
+                  {stat.label}
+                </p>
+                <p className="text-xs text-slate-400">{stat.sub}</p>
               </div>
-              <p className="mt-0.5 font-display text-sm font-semibold text-amber-300">
-                {stat.label}
-              </p>
-              <p className="text-xs text-slate-400">{stat.sub}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

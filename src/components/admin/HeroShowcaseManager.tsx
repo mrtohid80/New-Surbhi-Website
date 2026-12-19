@@ -37,11 +37,21 @@ export function HeroShowcaseManager({
     consultants: initialHero.consultants,
     consultantRole: initialHero.consultantRole,
     caseStudyHref: initialHero.caseStudyHref,
+    projectsCompletedValue:
+      initialHero.projectsCompletedValue ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedValue,
+    projectsCompletedLabel:
+      initialHero.projectsCompletedLabel ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedLabel,
+    projectsCompletedSubtitle:
+      initialHero.projectsCompletedSubtitle ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedSubtitle,
   });
 
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savedAtLabel, setSavedAtLabel] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -101,7 +111,8 @@ export function HeroShowcaseManager({
 
     const cityOnly = proj.location.split(",")[0].trim();
 
-    setForm({
+    setForm((prev) => ({
+      ...prev,
       imageUrl: proj.coverImage,
       projectCode: proj.projectCode,
       statusLabel: statusBadge,
@@ -112,13 +123,14 @@ export function HeroShowcaseManager({
       caseStudyHref: proj.isPublicPortfolio
         ? `/projects/${proj.slug}`
         : `/track?code=${encodeURIComponent(proj.projectCode)}`,
-    });
+    }));
     onNotify(`Loaded details from "${proj.title}". Click Save to publish.`);
   };
 
   const handleSaveHero = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSavedAtLabel(null);
     setSaving(true);
     try {
       const res = await fetch("/api/admin/hero", {
@@ -131,6 +143,7 @@ export function HeroShowcaseManager({
         throw new Error(data.error || "Unable to save Hero Showcase.");
       }
       onHeroUpdated(data.hero);
+      setSavedAtLabel("Saved live to homepage");
       onNotify("Hero Showcase updated live on the homepage!");
     } catch (err) {
       const msg =
@@ -145,6 +158,7 @@ export function HeroShowcaseManager({
   const handleResetDefaults = () => {
     setSelectedProjectId("");
     setError(null);
+    setSavedAtLabel(null);
     setForm({
       imageUrl: DEFAULT_HERO_SHOWCASE.imageUrl,
       projectCode: DEFAULT_HERO_SHOWCASE.projectCode,
@@ -154,6 +168,10 @@ export function HeroShowcaseManager({
       consultants: DEFAULT_HERO_SHOWCASE.consultants,
       consultantRole: DEFAULT_HERO_SHOWCASE.consultantRole,
       caseStudyHref: DEFAULT_HERO_SHOWCASE.caseStudyHref,
+      projectsCompletedValue: DEFAULT_HERO_SHOWCASE.projectsCompletedValue,
+      projectsCompletedLabel: DEFAULT_HERO_SHOWCASE.projectsCompletedLabel,
+      projectsCompletedSubtitle:
+        DEFAULT_HERO_SHOWCASE.projectsCompletedSubtitle,
     });
     onNotify("Restored default Hero Showcase values into form.");
   };
@@ -405,15 +423,94 @@ export function HeroShowcaseManager({
           </div>
         </div>
 
+        {/* Editable Hero Stats Counter Section */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-navy-950">
+                Hero Stats Counter
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Updates the first metric badge in the homepage Hero stats bar.
+              </p>
+            </div>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-amber-800">
+              STAT CARD #1
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-navy-900">
+                Counter Value *
+              </label>
+              <input
+                type="text"
+                required
+                value={form.projectsCompletedValue}
+                onChange={(e) =>
+                  setForm({ ...form, projectsCompletedValue: e.target.value })
+                }
+                placeholder="30+"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-display text-sm font-extrabold text-navy-950 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-navy-900">
+                Label *
+              </label>
+              <input
+                type="text"
+                required
+                value={form.projectsCompletedLabel}
+                onChange={(e) =>
+                  setForm({ ...form, projectsCompletedLabel: e.target.value })
+                }
+                placeholder="Projects Completed"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-navy-950 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-navy-900">
+                Subtitle *
+              </label>
+              <input
+                type="text"
+                required
+                value={form.projectsCompletedSubtitle}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    projectsCompletedSubtitle: e.target.value,
+                  })
+                }
+                placeholder="Across Residential & Commercial"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-navy-950 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-          <button
-            type="button"
-            onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-display text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
-          >
-            <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
-            <span>Reset to Default</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleResetDefaults}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-display text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-amber-600" />
+              <span>Reset to Default</span>
+            </button>
+
+            {savedAtLabel && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{savedAtLabel}</span>
+              </span>
+            )}
+          </div>
 
           <button
             type="submit"
@@ -500,6 +597,25 @@ export function HeroShowcaseManager({
                 <span>Case Study</span>
                 <ArrowRight className="h-3 w-3" />
               </span>
+            </div>
+          </div>
+
+          {/* Live Hero Stats Counter Preview */}
+          <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+            <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Hero Stats Counter Preview
+            </p>
+            <div className="border-l-2 border-amber-500/70 pl-3.5">
+              <div className="font-display text-2xl font-extrabold text-white">
+                {form.projectsCompletedValue || "30+"}
+              </div>
+              <p className="mt-0.5 font-display text-sm font-semibold text-amber-300">
+                {form.projectsCompletedLabel || "Projects Completed"}
+              </p>
+              <p className="text-xs text-slate-400">
+                {form.projectsCompletedSubtitle ||
+                  "Across Residential & Commercial"}
+              </p>
             </div>
           </div>
         </div>

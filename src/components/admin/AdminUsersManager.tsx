@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Calendar,
@@ -38,8 +37,6 @@ export function AdminUsersManager({
   onCurrentUserUpdated: (user: AdminUserDTO) => void;
   onNotify: (msg: string) => void;
 }) {
-  const router = useRouter();
-
   // Create form state
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -161,7 +158,6 @@ export function AdminUsersManager({
 
       if (updated.id === currentAdminId) {
         onCurrentUserUpdated(updated);
-        router.refresh();
       }
 
       setEditingUser(null);

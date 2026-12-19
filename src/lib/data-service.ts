@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from "next/cache";
 import { hashPassword } from "@/lib/auth";
 import { isDatabaseConfigured, prisma } from "@/lib/db";
 import {
@@ -36,7 +37,19 @@ export interface HeroShowcaseDTO {
   consultants: string;
   consultantRole: string;
   caseStudyHref: string;
+  projectsCompletedValue: string;
+  projectsCompletedLabel: string;
+  projectsCompletedSubtitle: string;
   updatedAt: string;
+}
+
+export interface AdminDashboardCounts {
+  quotes: number;
+  newQuotes: number;
+  testimonials: number;
+  applications: number;
+  newApplications: number;
+  adminUsers: number;
 }
 
 export interface AdminUserDTO {
@@ -188,8 +201,8 @@ function mapPrismaEngineer(row: {
 
 function mapPrismaProject(
   row: Prisma.ProjectGetPayload<{
-    include: { milestones: true; siteUpdates: true; engineers: true };
-  }>
+    include: { milestones: true; siteUpdates: true };
+  }> & { engineers?: Parameters<typeof mapPrismaEngineer>[0][] }
 ): PublicProjectDTO {
   return {
     id: row.id,
@@ -278,10 +291,30 @@ function mapDevProject(
   };
 }
 
+function isConnectivityFallbackError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const maybeErr = err as { name?: string; code?: string; message?: string };
+  if (maybeErr.name === "PrismaClientInitializationError") return true;
+  if (maybeErr.code === "P1001" || maybeErr.code === "P1002") return true;
+  const msg = maybeErr.message || "";
+  return (
+    msg.includes("Can't reach database server") ||
+    msg.includes("ECONNREFUSED") ||
+    msg.includes("ETIMEDOUT")
+  );
+}
+
 function shouldUseDevFallback(err?: unknown): boolean {
   if (!isDatabaseConfigured()) return true;
-  if (process.env.NODE_ENV !== "production" && err) {
-    console.warn("[DataService] Falling back to local dev store:", err);
+  if (
+    process.env.NODE_ENV !== "production" &&
+    err &&
+    isConnectivityFallbackError(err)
+  ) {
+    console.warn(
+      "[DataService] Database unreachable, falling back to local dev store:",
+      err
+    );
     return true;
   }
   return false;
@@ -312,7 +345,17 @@ export async function listEngineers(options?: {
     try {
       const rows = await prisma.engineer.findMany({
         where: options?.activeOnly ? { isActive: true } : undefined,
+        select: {
+          id: true,
+          name: true,
+          designation: true,
+          specialization: true,
+          phone: true,
+          isActive: true,
+          createdAt: true,
+        },
         orderBy: [{ createdAt: "asc" }, { name: "asc" }],
+        take: 200,
       });
       return rows.map(mapPrismaEngineer);
     } catch (err) {
@@ -509,8 +552,27 @@ export async function listProjects(options?: {
   if (isDatabaseConfigured()) {
     try {
       const rows = await prisma.project.findMany({
-        include: { milestones: true, siteUpdates: true, engineers: true },
+        include: {
+          milestones: {
+            orderBy: { orderIndex: "asc" },
+          },
+          siteUpdates: {
+            orderBy: { loggedAt: "desc" },
+          },
+          engineers: {
+            select: {
+              id: true,
+              name: true,
+              designation: true,
+              specialization: true,
+              phone: true,
+              isActive: true,
+              createdAt: true,
+            },
+          },
+        },
         orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
+        take: 200,
       });
       return filterRows(rows.map(mapPrismaProject));
     } catch (err) {
@@ -1134,19 +1196,21 @@ export async function listTestimonials(): Promise<TestimonialDTO[]> {
   if (isDatabaseConfigured()) {
     try {
       const rows = await prisma.testimonial.findMany({
+        select: {
+          id: true,
+          clientName: true,
+          designation: true,
+          company: true,
+          projectRef: true,
+          rating: true,
+          quote: true,
+          featured: true,
+          orderIndex: true,
+        },
         orderBy: [{ orderIndex: "asc" }, { createdAt: "desc" }],
+        take: 100,
       });
-      return rows.map((r) => ({
-        id: r.id,
-        clientName: r.clientName,
-        designation: r.designation,
-        company: r.company,
-        projectRef: r.projectRef,
-        rating: r.rating,
-        quote: r.quote,
-        featured: r.featured,
-        orderIndex: r.orderIndex,
-      }));
+      return rows;
     } catch (err) {
       if (!shouldUseDevFallback(err)) throw err;
     }
@@ -1336,7 +1400,32 @@ export async function listQuotes(options?: {
   if (isDatabaseConfigured()) {
     try {
       const rows = await prisma.quoteInquiry.findMany({
+        select: {
+          id: true,
+          referenceCode: true,
+          fullName: true,
+          phone: true,
+          email: true,
+          serviceType: true,
+          projectType: true,
+          city: true,
+          builtUpAreaSqFt: true,
+          floors: true,
+          finishGrade: true,
+          estimatedMinInr: true,
+          estimatedMaxInr: true,
+          estimatedBreakdown: true,
+          preferredCallbackDate: true,
+          message: true,
+          attachmentUrl: true,
+          attachmentName: true,
+          status: true,
+          adminNotes: true,
+          createdAt: true,
+          updatedAt: true,
+        },
         orderBy: { createdAt: "desc" },
+        take: 200,
       });
       return filterItems(
         rows.map((r) => ({
@@ -1463,7 +1552,27 @@ export async function listApplications(options?: {
   if (isDatabaseConfigured()) {
     try {
       const rows = await prisma.application.findMany({
+        select: {
+          id: true,
+          referenceCode: true,
+          type: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          companyName: true,
+          roleOrCategory: true,
+          experienceYears: true,
+          gstNumber: true,
+          documentUrl: true,
+          documentName: true,
+          notes: true,
+          status: true,
+          adminNotes: true,
+          createdAt: true,
+          updatedAt: true,
+        },
         orderBy: { createdAt: "desc" },
+        take: 200,
       });
       return filterItems(
         rows.map((r) => ({
@@ -1570,6 +1679,7 @@ export async function listAdminUsers(): Promise<AdminUserDTO[]> {
           updatedAt: true,
         },
         orderBy: [{ createdAt: "asc" }],
+        take: 100,
       });
       return rows.map(mapAdminUserDto);
     } catch (err) {
@@ -1871,17 +1981,87 @@ export async function deleteAdminUserRecord(
 }
 
 /* ============================================================================
+   ADMIN DASHBOARD SUMMARY COUNTS
+   ============================================================================ */
+export async function getAdminDashboardCounts(): Promise<AdminDashboardCounts> {
+  if (isDatabaseConfigured()) {
+    try {
+      const [
+        quotes,
+        newQuotes,
+        testimonials,
+        applications,
+        newApplications,
+        adminUsers,
+      ] = await Promise.all([
+        prisma.quoteInquiry.count(),
+        prisma.quoteInquiry.count({ where: { status: "NEW" } }),
+        prisma.testimonial.count(),
+        prisma.application.count(),
+        prisma.application.count({ where: { status: "NEW" } }),
+        prisma.adminUser.count(),
+      ]);
+      return {
+        quotes,
+        newQuotes,
+        testimonials,
+        applications,
+        newApplications,
+        adminUsers,
+      };
+    } catch (err) {
+      if (!shouldUseDevFallback(err)) throw err;
+    }
+  }
+
+  const dev = await readDevStore();
+  return {
+    quotes: dev.quotes.length,
+    newQuotes: dev.quotes.filter((q) => q.status === "NEW").length,
+    testimonials: dev.testimonials.length,
+    applications: dev.applications.length,
+    newApplications: dev.applications.filter((a) => a.status === "NEW").length,
+    adminUsers: dev.adminUsers.length,
+  };
+}
+
+/* ============================================================================
    HERO SHOWCASE SINGLETON
    ============================================================================ */
 export async function getHeroShowcase(): Promise<HeroShowcaseDTO> {
+  noStore();
   if (isDatabaseConfigured()) {
     try {
       const row = await prisma.heroShowcase.findUnique({
         where: { id: "default" },
+        select: {
+          id: true,
+          imageUrl: true,
+          projectCode: true,
+          statusLabel: true,
+          title: true,
+          subtitle: true,
+          consultants: true,
+          consultantRole: true,
+          caseStudyHref: true,
+          projectsCompletedValue: true,
+          projectsCompletedLabel: true,
+          projectsCompletedSubtitle: true,
+          updatedAt: true,
+        },
       });
       if (row) {
         return {
           ...row,
+          projectsCompletedValue:
+            row.projectsCompletedValue ||
+            DEFAULT_HERO_SHOWCASE.projectsCompletedValue,
+          projectsCompletedLabel:
+            row.projectsCompletedLabel ||
+            DEFAULT_HERO_SHOWCASE.projectsCompletedLabel,
+          projectsCompletedSubtitle:
+            row.projectsCompletedSubtitle ||
+            DEFAULT_HERO_SHOWCASE.projectsCompletedSubtitle,
           updatedAt: row.updatedAt.toISOString(),
         };
       }
@@ -1895,7 +2075,19 @@ export async function getHeroShowcase(): Promise<HeroShowcaseDTO> {
   }
 
   const dev = await readDevStore();
-  return dev.heroShowcase;
+  return {
+    ...DEFAULT_HERO_SHOWCASE,
+    ...dev.heroShowcase,
+    projectsCompletedValue:
+      dev.heroShowcase.projectsCompletedValue ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedValue,
+    projectsCompletedLabel:
+      dev.heroShowcase.projectsCompletedLabel ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedLabel,
+    projectsCompletedSubtitle:
+      dev.heroShowcase.projectsCompletedSubtitle ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedSubtitle,
+  };
 }
 
 export async function updateHeroShowcase(input: {
@@ -1907,6 +2099,9 @@ export async function updateHeroShowcase(input: {
   consultants: string;
   consultantRole: string;
   caseStudyHref: string;
+  projectsCompletedValue?: string;
+  projectsCompletedLabel?: string;
+  projectsCompletedSubtitle?: string;
 }): Promise<HeroShowcaseDTO> {
   const payload = {
     imageUrl: input.imageUrl.trim(),
@@ -1917,6 +2112,15 @@ export async function updateHeroShowcase(input: {
     consultants: input.consultants.trim(),
     consultantRole: input.consultantRole.trim() || "Project Consultants",
     caseStudyHref: input.caseStudyHref.trim() || "/projects",
+    projectsCompletedValue:
+      input.projectsCompletedValue?.trim() ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedValue,
+    projectsCompletedLabel:
+      input.projectsCompletedLabel?.trim() ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedLabel,
+    projectsCompletedSubtitle:
+      input.projectsCompletedSubtitle?.trim() ||
+      DEFAULT_HERO_SHOWCASE.projectsCompletedSubtitle,
   };
 
   if (isDatabaseConfigured()) {

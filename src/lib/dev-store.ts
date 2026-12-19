@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { readFile, writeFile } from "fs/promises";
+import { readFile, stat, writeFile } from "fs/promises";
 import path from "path";
 import {
   DEFAULT_HERO_SHOWCASE,
@@ -94,6 +94,9 @@ export interface DevHeroShowcaseRecord {
   consultants: string;
   consultantRole: string;
   caseStudyHref: string;
+  projectsCompletedValue: string;
+  projectsCompletedLabel: string;
+  projectsCompletedSubtitle: string;
   updatedAt: string;
 }
 
@@ -108,7 +111,11 @@ export interface DevStoreShape {
 }
 
 const STORE_PATH = path.join(process.cwd(), ".local-dev-store.json");
-let memoryStore: DevStoreShape | null = null;
+
+const globalForDevStore = globalThis as unknown as {
+  __surbhiDevStore?: DevStoreShape | null;
+  __surbhiDevStoreMtimeMs?: number;
+};
 
 const DEMO_ENGINEER_IDS = new Set(["eng-rohan-deshpande", "eng-sneha-kulkarni"]);
 
@@ -274,7 +281,20 @@ function normalizeStore(raw: Partial<DevStoreShape>): DevStoreShape {
   const now = new Date().toISOString();
 
   const heroShowcase: DevHeroShowcaseRecord = raw.heroShowcase?.imageUrl
-    ? raw.heroShowcase
+    ? {
+        ...DEFAULT_HERO_SHOWCASE,
+        ...raw.heroShowcase,
+        projectsCompletedValue:
+          raw.heroShowcase.projectsCompletedValue ||
+          DEFAULT_HERO_SHOWCASE.projectsCompletedValue,
+        projectsCompletedLabel:
+          raw.heroShowcase.projectsCompletedLabel ||
+          DEFAULT_HERO_SHOWCASE.projectsCompletedLabel,
+        projectsCompletedSubtitle:
+          raw.heroShowcase.projectsCompletedSubtitle ||
+          DEFAULT_HERO_SHOWCASE.projectsCompletedSubtitle,
+        updatedAt: raw.heroShowcase.updatedAt || now,
+      }
     : { ...DEFAULT_HERO_SHOWCASE, updatedAt: now };
 
   const adminUsers: DevAdminUserRecord[] =
@@ -318,32 +338,50 @@ function normalizeStore(raw: Partial<DevStoreShape>): DevStoreShape {
 }
 
 export async function readDevStore(): Promise<DevStoreShape> {
-  if (memoryStore) return memoryStore;
-  try {
-    const raw = await readFile(STORE_PATH, "utf-8");
-    const parsed = JSON.parse(raw) as Partial<DevStoreShape>;
-    const normalized = normalizeStore(parsed);
-    memoryStore = normalized;
-    return normalized;
-  } catch {
-    const initial = createInitialStore();
-    memoryStore = initial;
-    if (!process.env.VERCEL) {
+  if (!process.env.VERCEL) {
+    try {
+      const fileStat = await stat(STORE_PATH);
+      if (
+        globalForDevStore.__surbhiDevStore &&
+        globalForDevStore.__surbhiDevStoreMtimeMs === fileStat.mtimeMs
+      ) {
+        return globalForDevStore.__surbhiDevStore;
+      }
+      const raw = await readFile(STORE_PATH, "utf-8");
+      const parsed = JSON.parse(raw) as Partial<DevStoreShape>;
+      const normalized = normalizeStore(parsed);
+      globalForDevStore.__surbhiDevStore = normalized;
+      globalForDevStore.__surbhiDevStoreMtimeMs = fileStat.mtimeMs;
+      return normalized;
+    } catch {
+      const initial = createInitialStore();
+      globalForDevStore.__surbhiDevStore = initial;
       try {
         await writeFile(STORE_PATH, JSON.stringify(initial, null, 2), "utf-8");
+        const createdStat = await stat(STORE_PATH);
+        globalForDevStore.__surbhiDevStoreMtimeMs = createdStat.mtimeMs;
       } catch {
         // Ignore read-only filesystem errors
       }
+      return initial;
     }
-    return initial;
   }
+
+  if (globalForDevStore.__surbhiDevStore) {
+    return globalForDevStore.__surbhiDevStore;
+  }
+  const initial = createInitialStore();
+  globalForDevStore.__surbhiDevStore = initial;
+  return initial;
 }
 
 export async function writeDevStore(nextStore: DevStoreShape): Promise<void> {
-  memoryStore = nextStore;
+  globalForDevStore.__surbhiDevStore = nextStore;
   if (!process.env.VERCEL) {
     try {
       await writeFile(STORE_PATH, JSON.stringify(nextStore, null, 2), "utf-8");
+      const updatedStat = await stat(STORE_PATH);
+      globalForDevStore.__surbhiDevStoreMtimeMs = updatedStat.mtimeMs;
     } catch {
       // Ignore read-only filesystem errors
     }

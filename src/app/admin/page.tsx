@@ -2,13 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import {
-  getHeroShowcase,
-  listAdminUsers,
-  listApplications,
+  getAdminDashboardCounts,
   listEngineers,
   listProjects,
-  listQuotes,
-  listTestimonials,
 } from "@/lib/data-service";
 import { getStorageConfigurationStatus } from "@/lib/storage";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
@@ -26,22 +22,10 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
-  const [
-    quotes,
-    projects,
-    engineers,
-    adminUsers,
-    testimonials,
-    applications,
-    heroShowcase,
-  ] = await Promise.all([
-    listQuotes(),
+  const [initialCounts, projects, engineers] = await Promise.all([
+    getAdminDashboardCounts(),
     listProjects({ includePrivate: true }),
     listEngineers(),
-    listAdminUsers(),
-    listTestimonials(),
-    listApplications(),
-    getHeroShowcase(),
   ]);
 
   const storageStatus = getStorageConfigurationStatus();
@@ -51,13 +35,9 @@ export default async function AdminPage() {
       adminName={session.name}
       adminUsername={session.username || session.email}
       currentAdminId={session.sub}
-      initialQuotes={quotes}
+      initialCounts={initialCounts}
       initialProjects={projects}
       initialEngineers={engineers}
-      initialAdminUsers={adminUsers}
-      initialTestimonials={testimonials}
-      initialApplications={applications}
-      initialHeroShowcase={heroShowcase}
       storageStatus={storageStatus}
     />
   );

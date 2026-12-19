@@ -337,9 +337,10 @@ export function Navbar() {
             </button>
 
             <Link
-              href="/admin/login"
-              title="Admin Login"
-              aria-label="Admin Login"
+              href="/admin"
+              prefetch={true}
+              title="Admin Portal"
+              aria-label="Admin Portal"
               className="hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-600 transition"
             >
               <Lock className="h-4 w-4" />
@@ -377,13 +378,14 @@ export function Navbar() {
                 { href: "/careers", label: "Careers & Vendors", icon: Users },
                 { href: "/#services", label: "Construction Services", icon: ShieldCheck },
                 { href: "/#contact", label: "Solapur Office & Contact", icon: MapPin },
-                { href: "/admin/login", label: "Admin Login", icon: Lock },
+                { href: "/admin", label: "Admin Portal", icon: Lock },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={item.href === "/admin" ? true : undefined}
                     onClick={() => setMobileOpen(false)}
                     className="flex items-center gap-3.5 rounded-xl px-4 py-3.5 font-display text-base font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition"
                   >

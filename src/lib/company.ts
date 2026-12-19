@@ -29,7 +29,7 @@ export const COMPANY_INFO = {
 export const HERO_STATS = [
   {
     id: "projects",
-    value: 250,
+    value: 30,
     suffix: "+",
     label: "Projects Completed",
     sub: "Across Residential & Commercial",

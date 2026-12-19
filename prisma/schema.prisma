@@ -215,14 +215,17 @@ model Application {
 }
 
 model HeroShowcase {
-  id             String   @id @default("default")
-  imageUrl       String
-  projectCode    String
-  statusLabel    String
-  title          String
-  subtitle       String
-  consultants    String
-  consultantRole String   @default("Project Consultants")
-  caseStudyHref  String   @default("/projects")
-  updatedAt      DateTime @updatedAt
+  id                        String   @id @default("default")
+  imageUrl                  String
+  projectCode               String
+  statusLabel               String
+  title                     String
+  subtitle                  String
+  consultants               String
+  consultantRole            String   @default("Project Consultants")
+  caseStudyHref             String   @default("/projects")
+  projectsCompletedValue    String   @default("30+")
+  projectsCompletedLabel    String   @default("Projects Completed")
+  projectsCompletedSubtitle String   @default("Across Residential & Commercial")
+  updatedAt                 DateTime @updatedAt
 }

@@ -15,6 +15,9 @@ export const DEFAULT_HERO_SHOWCASE = {
   consultants: "Er. Shaiban Patel & Er. Jafar Badeghar",
   consultantRole: "Project Consultants",
   caseStudyHref: "/projects/nikhik-dhanpale-modern-multi-tier-villa",
+  projectsCompletedValue: "30+",
+  projectsCompletedLabel: "Projects Completed",
+  projectsCompletedSubtitle: "Across Residential & Commercial",
 };
 
 export interface SeedSpec {

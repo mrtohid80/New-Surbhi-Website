@@ -428,4 +428,22 @@ export const updateHeroShowcaseSchema = z.object({
       message: "Case Study link must start with '/' or 'https://'",
     })
     .default("/projects"),
+  projectsCompletedValue: z
+    .string()
+    .trim()
+    .min(1, "Stat value is required")
+    .max(20)
+    .default("30+"),
+  projectsCompletedLabel: z
+    .string()
+    .trim()
+    .min(1, "Stat label is required")
+    .max(60)
+    .default("Projects Completed"),
+  projectsCompletedSubtitle: z
+    .string()
+    .trim()
+    .min(1, "Stat subtitle is required")
+    .max(100)
+    .default("Across Residential & Commercial"),
 });

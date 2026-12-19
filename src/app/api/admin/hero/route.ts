@@ -5,13 +5,17 @@ import { revalidatePublicSite } from "@/lib/revalidate";
 import { updateHeroShowcaseSchema } from "@/lib/validations";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   const auth = await requireAdminApi();
   if (auth.error) return auth.error;
 
   const hero = await getHeroShowcase();
-  return NextResponse.json({ hero });
+  return NextResponse.json(
+    { hero },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function PATCH(request: NextRequest) {
@@ -36,7 +40,10 @@ export async function PATCH(request: NextRequest) {
 
     const hero = await updateHeroShowcase(parsed.data);
     revalidatePublicSite();
-    return NextResponse.json({ hero });
+    return NextResponse.json(
+      { hero },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
     console.error("[PATCH /api/admin/hero]", err);
     return NextResponse.json(

@@ -24,6 +24,7 @@ import { CostEstimatorWizard } from "@/components/estimator/CostEstimatorWizard"
 import { Reveal } from "@/components/motion/MotionPrimitives";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function HomePage() {
   const [projects, testimonials, heroShowcase] = await Promise.all([

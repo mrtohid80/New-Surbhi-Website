@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Eye,
@@ -13,7 +12,6 @@ import {
 } from "lucide-react";
 
 export function AdminLoginForm({ nextPath = "/admin" }: { nextPath?: string }) {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -47,8 +45,7 @@ export function AdminLoginForm({ nextPath = "/admin" }: { nextPath?: string }) {
         nextPath.startsWith("/admin") && !nextPath.startsWith("/admin/login")
           ? nextPath
           : "/admin";
-      router.push(target);
-      router.refresh();
+      window.location.assign(target);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed.");
     } finally {
